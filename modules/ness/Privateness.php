@@ -209,7 +209,6 @@ class Privateness
 
                 $this->storage->writeUser($username, $addr, 0, $this->getRandomCounterHours(), $this->generateShadowname($user));
                 $this->users = $this->storage->readUsers();
-                file_put_contents(__DIR__ . '/../../log/log.txt', json_encode($this->users));
                 return true;
             } else {
                 return false;
@@ -227,7 +226,6 @@ class Privateness
             $shadowname = md5($username . "+$this->host+$this->nonce+123456789:" . time());
             $this->storage->writeUser($username, $addr, 0, $this->getRandomCounterHours(), $shadowname);
             $this->users = $this->storage->readUsers();
-            file_put_contents(__DIR__ . '/../../log/log.txt', json_encode($this->users));
             return true;
         } else {
             return false;
@@ -628,7 +626,8 @@ class Privateness
         $info['files']['quota'] = $files['quota'];
         $info['network'] = $this->network;
         $info['services'] = $this->services;
-        $info['emercoin'] = $emer->info();
+        // Not the operator's balance, mint or wallet: only that the chain is there and how far it is
+        $info['emercoin'] = array_intersect_key((array) $emer->info(), array_flip(['fullversion', 'version', 'protocolversion', 'blocks']));
         $info['slots'] = self::slots();
         $info['slots_free'] = self::slotsFree();
         $info['tariff'] = $this->tariff;

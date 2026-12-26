@@ -115,7 +115,7 @@ class File
             if (true === $res) {
                 $filename = Files::findFile($user->getUsername(), $file_id);
                 if (false === $filename) {
-                    Output::error("File $filename not found");
+                    Output::error("File not found");
                     return false;
                 }
 
@@ -152,7 +152,7 @@ class File
             if (true === $res) {
                 $filename = Files::findFile($user->getUsername(), $file_id);
                 if (false === $filename) {
-                    Output::error("File $filename not found");
+                    Output::error("File not found");
         // header("HTTP/1.1 404 Not Found");
                     return false;
                 }
@@ -393,13 +393,18 @@ class File
                 $filename = Files::findFile($user->getUsername(), $file_id);
                 if (false === $filename) {
                     header("HTTP/1.1 404 Not Found");
-                    Output::error("File $filename not found");
+                    Output::error("File not found");
                     return false;
                 }
 
                 $fullname = Files::checkUserPath($user->getUsername()) . '/' . $filename;
                 $post_body = file_get_contents('php://input');
-                file_put_contents($fullname, $post_body, FILE_APPEND);
+                if (strlen($post_body) > Files::quota($user->getUsername())['quota']['free']) {
+                    Output::error('All disk space quota used');
+                    return false;
+                }
+
+                file_put_contents($fullname, $post_body, FILE_APPEND | LOCK_EX);
                 Output::data(['size' => filesize($fullname)]);
             } else {
                 Output::error('User auth ID FAILED');
@@ -432,7 +437,7 @@ class File
     //             $filename = Files::findFile($user->getUsername(), $file_id);
 
     //             if (false === $filename) {
-    //                 Output::error("File $filename not found");
+    //                 Output::error("File not found");
     //                 // header("HTTP/1.1 404 Not Found");
     //                 return false;
     //             }
@@ -478,8 +483,8 @@ class File
         try {
             $userfile = Files::findFilePub($pub_id);
             if (false === $userfile) {
-                Output::error("File $filename not found");
-            // header("HTTP/1.1 404 Not Found");
+                header("HTTP/1.1 404 Not Found");
+                Output::error("File not found");
                 return false;
             }
 

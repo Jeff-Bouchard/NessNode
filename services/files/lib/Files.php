@@ -87,7 +87,7 @@ class Files
         }
 
         if (!file_exists($dir)) {
-            if (!mkdir($dir)) {
+            if (!mkdir($dir, 0700)) {
                 throw new ECantCreatePath($dir);
             }
         }
@@ -95,6 +95,11 @@ class Files
 
     public static function checkUserPath(string $username): string
     {
+        // Anybody can register a name on the chain. It becomes a folder here.
+        if (1 !== preg_match('/^[\p{L}\p{N}_@+=-][\p{L}\p{N}_@+=. -]{0,127}$/u', $username)) {
+            throw new ECantCreatePath($username);
+        }
+
         $files_config = self::loadConfig();
         $dir = $files_config['dir'];
         if (DIRECTORY_SEPARATOR !== substr($dir, 0, 1)) {
@@ -103,7 +108,7 @@ class Files
 
         $dir = $dir . '/' . $username;
         if (!file_exists($dir)) {
-            if (!mkdir($dir)) {
+            if (!mkdir($dir, 0700)) {
                 throw new ECantCreatePath($dir);
             }
         }

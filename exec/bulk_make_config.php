@@ -6,6 +6,19 @@ require 'utils/keys.php';
 use modules\ness\Privateness;
 use modules\ness\lib\StorageJson;
 use modules\ness\lib\ness as ness;
+/**
+ * Config files hold private keys: only for the user the web server runs as.
+ */
+function keepPrivate(string $path)
+{
+    chmod($path, is_dir($path) ? 0700 : 0600);
+    $web = posix_getpwnam(getenv('NESS_WEB_USER') ?: 'www-data');
+    if (0 === posix_geteuid() && false !== $web) {
+        chown($path, $web['uid']);
+        chgrp($path, $web['gid']);
+    }
+}
+
 ini_set('display_errors', 'yes');
 error_reporting(E_ALL);
 $homedir = posix_getpwuid(getmyuid())['dir'];
@@ -13,7 +26,7 @@ if ('/root' === $homedir) {
     $directory = '/home/ness';
     if (!file_exists($directory)) {
         mkdir($directory);
-        chmod($directory, 0777);
+        keepPrivate($directory);
     }
 } else {
     $directory = $homedir . "/.ness";
@@ -85,7 +98,7 @@ $data = [
     "wallet_id"  =>   $wallet_name
 ];
 file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-chmod($filename, 0644);
+keepPrivate($filename);
 // emer
 $filename = $directory . '/emer.json';
 $data = [
@@ -95,7 +108,7 @@ $data = [
     "user" => $config['rpc_user']
 ];
 file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-chmod($filename, 0644);
+keepPrivate($filename);
 // node
 $filename = $directory . '/node.json';
 $data = [
@@ -113,7 +126,7 @@ $data = [
     "verify" => $node['keys']['verify']
 ];
 file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-chmod($filename, 0644);
+keepPrivate($filename);
 // files
 $filename = $directory . '/files.json';
 $data = [
@@ -122,11 +135,11 @@ $data = [
     "salt" => base64_encode(random_bytes(32))
 ];
 file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-chmod($filename, 0666);
+keepPrivate($filename);
 $storage_dir = __DIR__ . "/../services/files/storage";
 if (!file_exists($storage_dir)) {
     mkdir($storage_dir);
-    chmod($filename, 0777);
+    keepPrivate($storage_dir);
 }
 
 // prng
@@ -140,7 +153,7 @@ $data = [
     "seed-big" => "/tmp/seed-big.txt"
 ];
 file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-chmod($filename, 0644);
+keepPrivate($filename);
 formatPrintLn(['green', 'b'], "Config files have been written to $directory");
 /**
  * Writing Master user ...
@@ -152,12 +165,12 @@ $users_config_file = $data_dir . "/users.json";
 $users_data = [];
 if (!file_exists($data_dir)) {
     mkdir($data_dir);
-    chmod($directory, 0777);
+    keepPrivate($data_dir);
 }
 
 if (!file_exists($log_dir)) {
     mkdir($log_dir);
-    chmod($directory, 0777);
+    keepPrivate($log_dir);
 }
 
 $config = require __DIR__ . '/../config/ness.php';
@@ -179,7 +192,7 @@ $users_data[$userdata['username']] = [
     'shadowname' => $shadowname
 ];
 file_put_contents($users_config_file, json_encode($users_data, JSON_PRETTY_PRINT));
-chmod($users_config_file, 0666);
+keepPrivate($users_config_file);
 formatPrintLn(['green', 'b'], 'Master user created and registered in ' . $users_config_file);
 /**
  * NODE and USER

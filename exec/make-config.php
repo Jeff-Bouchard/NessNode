@@ -2,6 +2,19 @@
 
 require 'utils/autoload.php';
 require 'utils/format.php';
+/**
+ * Config files hold private keys: only for the user the web server runs as.
+ */
+function keepPrivate(string $path)
+{
+    chmod($path, is_dir($path) ? 0700 : 0600);
+    $web = posix_getpwnam(getenv('NESS_WEB_USER') ?: 'www-data');
+    if (0 === posix_geteuid() && false !== $web) {
+        chown($path, $web['uid']);
+        chgrp($path, $web['gid']);
+    }
+}
+
 ini_set('display_errors', 'yes');
 error_reporting(E_ALL);
 $homedir = posix_getpwuid(getmyuid())['dir'];
@@ -9,7 +22,7 @@ if ('/root' === $homedir) {
     $directory = '/home/ness';
     if (!file_exists($directory)) {
         mkdir($directory);
-        chmod($directory, 0777);
+        keepPrivate($directory);
     }
 } else {
     $directory = $homedir . "/.ness";
@@ -34,7 +47,7 @@ if ($argc == 8) {
             formatPrintLn(['red', 'b'], "Error creating $directory directory");
             exit(1);
         } else {
-            chmod($directory, 0777);
+            keepPrivate($directory);
             formatPrintLn(['green'], "Directory $directory created");
         }
     }
@@ -45,21 +58,21 @@ if ($argc == 8) {
     $data = [
         "host" => "localhost",
         "password"  => $password,
-        "port"  => 6422,
+        "port"  => 6660,
         "wallet_id"  => $wallet_id
     ];
     file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-    chmod($filename, 0644);
+    keepPrivate($filename);
 // emer
     $filename = $directory . '/emer.json';
     $data = [
         "host" => "localhost",
-        "password" => $emc_user,
-        "port" => 8332,
-        "user" => $emc_password
+        "password" => $emc_password,
+        "port" => 6662,
+        "user" => $emc_user
     ];
     file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-    chmod($filename, 0644);
+    keepPrivate($filename);
 // node
     $filename = $directory . '/node.json';
     $data = [
@@ -77,7 +90,7 @@ if ($argc == 8) {
         "verify" => $node_data['keys']['verify']
     ];
     file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-    chmod($filename, 0644);
+    keepPrivate($filename);
 // files
     $filename = $directory . '/files.json';
     $data = [
@@ -86,11 +99,11 @@ if ($argc == 8) {
         "salt" => base64_encode(random_bytes(32))
     ];
     file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-    chmod($filename, 0666);
+    keepPrivate($filename);
     $storage_dir = __DIR__ . "/../services/files/storage";
     if (!file_exists($storage_dir)) {
         mkdir($storage_dir);
-        chmod($filename, 0777);
+        keepPrivate($storage_dir);
     }
 
     // prng
@@ -104,7 +117,7 @@ if ($argc == 8) {
         "seed-big" => "/tmp/seed-big.txt"
     ];
     file_put_contents($filename, json_encode($data, JSON_PRETTY_PRINT));
-    chmod($filename, 0644);
+    keepPrivate($filename);
     formatPrintLn(['green'], "Config files have been written to $directory");
 } else {
     formatPrintLn(['green', 'b'], 'Usage: ');
